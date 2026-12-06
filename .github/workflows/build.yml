@@ -15,9 +15,21 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install build tools
+      - name: Install build tools and gsKit
         run: |
-          apk add --no-cache make git bash
+          apk add --no-cache make git bash ca-certificates
+          export PS2DEV=/usr/local/ps2dev
+          export PS2SDK=$PS2DEV/ps2sdk
+          export GSKIT=$PS2DEV/gsKit
+          export PATH=$PATH:$PS2DEV/bin:$PS2DEV/ee/bin:$PS2DEV/iop/bin:$PS2DEV/dvp/bin
+
+          git clone --depth 1 https://github.com/ps2dev/gsKit.git /tmp/gsKit
+          make -C /tmp/gsKit -j$(nproc)
+          make -C /tmp/gsKit install
+
+          mkdir -p "$PS2SDK/ports/include" "$PS2SDK/ports/lib"
+          ln -sf "$GSKIT/include/"* "$PS2SDK/ports/include/" 2>/dev/null || true
+          ln -sf "$GSKIT/lib/"* "$PS2SDK/ports/lib/" 2>/dev/null || true
 
       - name: Build ELF
         working-directory: src
